@@ -1,38 +1,50 @@
-import mongoose from 'mongoose';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import mongoose from "mongoose";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.resolve(__dirname, '../../.data');
-const UPLOADS_DIR = path.resolve(__dirname, '../../uploads');
+
+const BASE_DIR = process.env.VERCEL
+  ? os.tmpdir()
+  : path.resolve(__dirname, "../..");
+
+const DATA_DIR = path.join(BASE_DIR, ".data");
+const UPLOADS_DIR = path.join(BASE_DIR, "uploads");
 
 let mongoConnected = false;
 
 export function getStorageDirs() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(UPLOADS_DIR)) {
-    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  for (const dir of [DATA_DIR, UPLOADS_DIR]) {
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+    } catch (err) {
+      console.warn(`[DB] Could not create ${dir}: ${err.message}`);
+    }
   }
   return { DATA_DIR, UPLOADS_DIR };
 }
 
 export async function connectDatabase() {
   getStorageDirs();
-  const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/pdf_studio';
+  const uri = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/pdf_studio";
+
+  if (mongoose.connection.readyState === 1) {
+    mongoConnected = true;
+    return true;
+  }
 
   try {
     await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 3000,
+      serverSelectionTimeoutMS: 5000,
     });
     mongoConnected = true;
-    console.log(`[DB] Connected to MongoDB at ${uri}`);
+    console.log("[DB] Connected to MongoDB");
   } catch (err) {
     mongoConnected = false;
     console.warn(
-      `[DB] MongoDB unavailable (${err.message}). Using local JSON store fallback at ${DATA_DIR}/store.json`
+      `[DB] MongoDB unavailable (${err.message}). Using local JSON store fallback at ${DATA_DIR}/store.json`,
     );
   }
 

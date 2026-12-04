@@ -10,7 +10,13 @@ import assetRoutes from "./routes/assetRoutes.js";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
-const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || "http://localhost:3000";
+const CLIENT_ORIGIN =
+  process.env.CLIENT_ORIGIN ||
+  (process.env.NODE_ENV === "production" ? "" : "http://localhost:3000");
+
+if (!CLIENT_ORIGIN) {
+  console.error("CLIENT_ORIGIN is not set");
+}
 app.set("trust proxy", 1);
 
 app.use(
