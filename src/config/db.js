@@ -28,8 +28,17 @@ export function getStorageDirs() {
 
 export async function connectDatabase() {
   getStorageDirs();
-  const uri = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/pdf_studio";
+  const uri =
+    process.env.MONGODB_URI ||
+    (process.env.VERCEL ? null : "mongodb://127.0.0.1:27017/pdf_studio");
 
+  if (!uri) {
+    console.warn(
+      "[DB] MONGODB_URI is not set. Using local JSON store fallback.",
+    );
+    mongoConnected = false;
+    return false;
+  }
   if (mongoose.connection.readyState === 1) {
     mongoConnected = true;
     return true;
